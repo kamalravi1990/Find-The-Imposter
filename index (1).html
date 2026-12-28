@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Find the Imposter</title>
+<meta name="claude:search" content="A pass-the-phone party word game for 3 to 15 friends. Each player secretly opens a folded chit; one gets a different but related word. The group discusses, votes and reveals the imposter. Also known as an imposter or undercover game.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#2747b8;--ink:#fff;--paper:#fff3b0;--pen:#1b2350;--hot:#ff5d5d;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141d4a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141d4a;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.4 "Baloo 2",system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:24px 18px;text-align:center}
+h1{font-size:2.4rem;line-height:1;margin:0 0 12px;font-weight:800}
+h2{margin:8px 0;font-size:1.7rem}
+button,input{font:inherit;border-radius:12px;border:0;padding:12px;width:100%;margin:6px 0}
+input{background:#fff;color:var(--pen)}
+button{background:var(--paper);color:var(--pen);font-weight:800;cursor:pointer;box-shadow:0 4px 0 #0005}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot)}
+.row{display:flex;gap:8px;align-items:center}
+.row button{width:64px}.row b{flex:1;font-size:1.4rem}
+label{display:block;margin:10px 0}label input{width:auto;margin-right:8px}
+.chit{background:var(--paper);color:var(--pen);min-height:220px;display:flex;flex-direction:column;justify-content:center;padding:20px;margin:18px 0;border-radius:4px;transform:rotate(-2deg);box-shadow:0 10px 0 #0004;background-image:linear-gradient(#0000 49.5%,#1b235033 50%,#0000 50.5%)}
+.word{font-size:2.6rem;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.imp{color:#c41f2f;font-size:1.6rem;font-weight:800}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+const PAIRS="Superman,Batman|Pizza,Burger|Cricket,Baseball|Tea,Coffee|Lion,Tiger|Instagram,Snapchat|Samosa,Kachori|Beach,Swimming pool|Guitar,Violin|Doctor,Nurse|Train,Metro|Diwali,Christmas|Apple,Mango|Netflix,YouTube|Spider-Man,Ant-Man|Football,Hockey|Ice cream,Kulfi|Car,Bus|School,College|Pen,Pencil|Sun,Moon|Dosa,Idli|Shark,Whale|Wedding,Birthday party|Laptop,Tablet|Shoes,Slippers|Harry Potter,Sherlock Holmes|Rain,Snow|Bed,Sofa|Chess,Ludo".split("|").map(p=>p.split(","));
+const app=document.getElementById("app");
+let names=["","","","","","",""],tell=true,used=[],roles,turn,imp,words;
+try{const s=JSON.parse(localStorage.getItem("imp-names"));if(Array.isArray(s)&&s.length>=3)names=s}catch(e){}
+const rnd=n=>Math.floor(Math.random()*n);
+function el(tag,text,cls,parent=app){const e=document.createElement(tag);e.textContent=text||"";if(cls)e.className=cls;parent.append(e);return e}
+function btn(text,fn,parent){const b=el("button",text,"",parent);b.onclick=fn;return b}
+function clear(title){app.textContent="";scrollTo(0,0);if(title)el("h2",title)}
+const nm=i=>names[i].trim()||"Player "+(i+1);
+
+function setup(){
+  clear();el("h1","Find the Imposter");
+  el("p","One phone, one secret chit each. Someone’s word is different.");
+  const r=el("div","","row");
+  btn("−",()=>{if(names.length>3){names.pop();setup()}},r);
+  el("b",names.length+" players","",r);
+  btn("+",()=>{if(names.length<15){names.push("");setup()}},r);
+  names.forEach((n,i)=>{const x=el("input");x.value=n;x.placeholder="Player "+(i+1);x.setAttribute("aria-label",x.placeholder+" name");x.maxLength=20;x.oninput=()=>names[i]=x.value});
+  const l=el("label"),c=el("input","","",l);c.type="checkbox";c.checked=tell;c.onchange=()=>tell=c.checked;l.append("Tell the imposter they are the imposter");
+  btn("Shuffle the chits",deal);
+}
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return (h^h>>>16)>>>0}
+function home(){
+  clear();el("h1","Find the Imposter");
+  el("p","Everyone on their own phone? One person creates a game and tells the others the code.");
+  const count=el("input");count.type="number";count.value=7;count.setAttribute("aria-label","Number of players");
+  el("p","Number of players (3 to 15)");
+  btn("Create game",()=>{const n=Math.min(15,Math.max(3,Math.floor(+count.value)||7));invite(n*10000+rnd(10000),1)});
+  const code=el("input");code.inputMode="numeric";code.placeholder="Friend’s game code";code.setAttribute("aria-label",code.placeholder);
+  const msg=el("p");
+  btn("Join game",()=>{const c=+code.value.trim(),n=Math.floor(c/10000);n>=3&&n<=15?seat(c):msg.textContent="That code doesn’t look right. Check it with your friend."});
+  btn("Use one shared phone instead",setup);
+}
+let myName="";
+function invite(code,i){
+  if(i>=Math.floor(code/10000))return join(code,0);
+  clear("Invite player "+(i+1));
+  el("p","Only one friend scans this code. Then tap the button below.");
+  try{const q=qrcode(0,"M");q.addData((/claude/.test(location.hostname)?"https://claude.ai/artifact/RLkBUkEPdRXeJaPVLAKtr5":location.href.split("#")[0])+"#g-"+code+"-"+(i+1));q.make();const m=el("img");m.src=q.createDataURL(6,24);m.alt="QR code for player "+(i+1);m.style.cssText="width:260px;max-width:100%"}
+  catch(e){el("p","The QR code didn’t load. Friend can join with code "+code+" as player "+(i+1)+".")}
+  btn("Scanned, next",()=>invite(code,i+1));
+  btn("Back",i>1?()=>invite(code,i-1):home);
+}
+function join(code,me){
+  clear("Game code "+code);
+  const who=el("input");who.placeholder="Your name";who.setAttribute("aria-label",who.placeholder);who.maxLength=20;who.value=myName;
+  const warn=el("p","You are player "+(me+1)+".");
+  btn("Join game",()=>{myName=who.value;myName.trim()?mine(code,me,1):warn.textContent="Enter your name first."});
+}
+function seat(code){
+  clear("Game code "+code);
+  const who=el("input");who.placeholder="Your name";who.setAttribute("aria-label",who.placeholder);who.maxLength=20;who.value=myName;who.oninput=()=>myName=who.value;
+  const warn=el("p","Enter your name, then pick your player number. Each friend must pick a different one.");
+  for(let i=0;i<Math.floor(code/10000);i++)btn("I’m player "+(i+1),()=>{if(!myName.trim()){warn.textContent="Enter your name first.";who.focus();return}mine(code,i,1)});
+  btn("Back",home);
+}
+function mine(code,me,round){
+  const n=Math.floor(code/10000),bad=hash(code+"i"+round)%n,k=(hash(code+"w")+round-1)%PAIRS.length;
+  const w=PAIRS[k].slice();if(hash(code+"s"+round)%2)w.reverse();
+  clear(myName.trim()+", player "+(me+1));el("p","Round "+round+". Tell your friends your name and number.");
+  el("p","Game code "+code+". Check everyone is on the same round.");
+  const c=el("div","Tap below to open your chit","chit");
+  let shown=false;
+  const t=btn("Open my chit",()=>{shown=!shown;c.textContent="";t.textContent=shown?"Hide my chit":"Open my chit";if(!shown){c.textContent="Chit folded";return}el("div",w[me===bad?1:0],"word",c);if(me===bad)el("div","You are the imposter","imp",c)});
+  btn("Reveal imposter (after voting)",function(){if(!this.dataset.sure){this.dataset.sure=1;this.textContent="Tap again to reveal";return}this.disabled=true;el("p","Player "+(bad+1)+" was the imposter with “"+w[1]+"”. Everyone else had “"+w[0]+"”.")});
+  btn("Next round",()=>mine(code,me,round+1));
+  btn("Leave game",home);
+}
+function deal(){
+  try{localStorage.setItem("imp-names",JSON.stringify(names))}catch(e){}
+  if(used.length===PAIRS.length)used=[];
+  let k;do k=rnd(PAIRS.length);while(used.includes(k));used.push(k);
+  words=PAIRS[k].slice();if(rnd(2))words.reverse();
+  imp=rnd(names.length);turn=0;pass();
+}
+function pass(){
+  clear("Pass the phone to "+nm(turn));
+  el("div","Folded chit. No peeking, everyone else!","chit");
+  btn("I’m "+nm(turn)+", open my chit",open);
+}
+function open(){
+  clear(nm(turn));
+  const c=el("div","","chit");
+  el("div",words[turn===imp?1:0],"word",c);
+  if(tell&&turn===imp)el("div","You are the imposter","imp",c);
+  btn("Fold it and hide",()=>{turn++;turn<names.length?pass():talk()});
+}
+function talk(){
+  clear("Time to talk");
+  el("p",nm(rnd(names.length))+" starts. Go around: each person says one clue about their word without saying the word. Then discuss.");
+  btn("Vote now",vote);
+}
+function vote(){
+  clear("Who is the imposter?");
+  el("p","Count to three, everyone points, then tap the person with the most votes. If it’s a tie, give one more clue each.");
+  names.forEach((_,i)=>btn(nm(i),()=>result(i)));
+  btn("Back to discussion",talk);
+}
+function result(i){
+  clear(i===imp?"Caught! The group wins":"Wrong! The imposter wins");
+  const c=el("div","","chit");
+  el("div","The imposter was","",c);el("div",nm(imp),"word",c);
+  el("p","Their word: "+words[1],"imp",c);el("p","Everyone else: "+words[0],"",c);
+  btn("Play another round",deal);btn("Change players",setup);
+}
+function start(){const m=location.hash.match(/^#g-(\d{5,6})-(\d{1,2})$/);if(m){const code=+m[1],n=Math.floor(code/10000),i=+m[2]-1;if(n>=3&&n<=15&&i>=0&&i<n)return join(code,i)}home()}
+addEventListener("hashchange",start);
+start();
+</script>
+</body>
+</html>
