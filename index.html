@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Find the Imposter</title>
+<meta name="claude:search" content="A pass-the-phone party word game for 3 to 15 friends. Each player secretly opens a folded chit; one gets a different but related word. The group discusses, votes and reveals the imposter. Also known as an imposter or undercover game.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#2747b8;--ink:#fff;--paper:#fff3b0;--pen:#1b2350;--hot:#ff5d5d;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141d4a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141d4a;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.4 "Baloo 2",system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:24px 18px;text-align:center}
+h1{font-size:2.4rem;line-height:1;margin:0 0 12px;font-weight:800}
+h2{margin:8px 0;font-size:1.7rem}
+button,input{font:inherit;border-radius:12px;border:0;padding:12px;width:100%;margin:6px 0}
+input{background:#fff;color:var(--pen)}
+button{background:var(--paper);color:var(--pen);font-weight:800;cursor:pointer;box-shadow:0 4px 0 #0005}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot)}
+.row{display:flex;gap:8px;align-items:center}
+.row button{width:64px}.row b{flex:1;font-size:1.4rem}
+label{display:block;margin:10px 0}label input{width:auto;margin-right:8px}
+.chit{background:var(--paper);color:var(--pen);min-height:220px;display:flex;flex-direction:column;justify-content:center;padding:20px;margin:18px 0;border-radius:4px;transform:rotate(-2deg);box-shadow:0 10px 0 #0004;background-image:linear-gradient(#0000 49.5%,#1b235033 50%,#0000 50.5%)}
+.word{font-size:2.2rem;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.imp{color:#c41f2f;font-size:1.6rem;font-weight:800}
+.fold{display:block;width:260px;height:260px;margin:22px auto;padding:0;background:none;box-shadow:none;perspective:900px}
+.sheet,.half,.q{display:block;position:absolute;transform-style:preserve-3d}
+.sheet{left:0;top:0;width:260px;height:260px;transform:translate(65px,-65px);transition:transform .9s}
+.fold{position:relative}
+.half{left:0;width:260px;height:130px;transform-origin:50% 100%;transition:transform .45s}
+.top{top:0;transform:translateZ(3px) rotateX(-180deg);transition-delay:.45s}.bot{top:130px}
+.q{width:130px;height:130px;top:0;left:0}.r{left:130px;transform-origin:0 50%;transform:translateZ(1px) rotateY(-180deg);transition:transform .45s}
+.face,.back{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--paper);border:1px solid #1b235033}
+.back{transform:rotateY(180deg);background:#f2df7e}
+.ink{position:absolute;width:260px;height:260px;display:flex;flex-direction:column;justify-content:center;padding:14px;color:var(--pen);text-align:center}
+.open .sheet{transform:none}.open .top{transform:none;transition-delay:0s}.open .r{transform:none;transition-delay:.45s}
+@media (prefers-reduced-motion:reduce){.sheet,.half,.r{transition:none!important}}
+body{min-height:100vh;color:#fff8e7;text-shadow:0 2px 3px #0009;background:radial-gradient(circle at 50% 25%,#ffd58a40,#0000 55%),radial-gradient(circle at 50% 50%,#0000 40%,#000a),repeating-linear-gradient(91deg,#0000 0 38px,#0004 39px 41px),repeating-linear-gradient(88deg,#7a4a24 0 7px,#8a552b 9px 16px,#6d401f 19px 23px);background-attachment:fixed}
+h1,h2{color:#ffe29a;text-shadow:0 1px 0 #c98a22,0 2px 0 #a86d14,0 3px 0 #7c4d0a,0 8px 14px #000a}
+button:not(.fold){background:linear-gradient(#ffe777,#f5a623);color:#3b2000;text-shadow:0 1px 0 #fff8;box-shadow:inset 0 2px 0 #fff9,0 6px 0 #9a5b08,0 12px 18px #0008;margin:9px 0;transition:transform .12s,box-shadow .12s}
+button:not(.fold):active{transform:translateY(5px);box-shadow:inset 0 2px 0 #fff9,0 1px 0 #9a5b08,0 3px 6px #0008}
+button:disabled{filter:grayscale(.8);opacity:.7}
+input{box-shadow:inset 0 3px 7px #0006}
+img{padding:8px;background:#fff;border-radius:14px;box-shadow:0 14px 28px #000a}
+button.fold{text-shadow:none;margin-bottom:34px;-webkit-tap-highlight-color:transparent}
+.fold::after{content:"";position:absolute;z-index:-1;left:65px;top:80px;width:130px;height:130px;background:#0000;box-shadow:8px 22px 26px 4px #000b;transition:all .9s}
+.fold.open::after{left:8px;top:10px;width:244px;height:244px}
+.face,.back{border:0;box-shadow:inset 0 0 22px #9a6a1c55}
+.face{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"),linear-gradient(135deg,#fffdf0,#f6e7b4)}
+.back{background:linear-gradient(135deg,#fbe9a6,#d9b85c)}
+.top .face{filter:brightness(1.05)}.bot .face{filter:brightness(.96)}
+.ink{background:linear-gradient(#0000 49%,#0002 50%,#fff8 51%,#0000 53%),linear-gradient(90deg,#0000 49%,#0002 50%,#fff8 51%,#0000 53%)}
+.ink .word{font-size:2.4rem;text-shadow:0 1px 0 #fff,0 3px 5px #0003}
+.deal{animation:deal .8s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes deal{from{opacity:0;transform:translateY(-220px) rotate(-200deg) scale(1.5)}}
+@media (prefers-reduced-motion:reduce){.deal{animation:none}.fold::after{transition:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+const PAIRS="Samosa,Kachori|Dosa,Uttapam|Pani puri,Bhel puri|Biryani,Pulao|Jalebi,Imarti|Gulab jamun,Rasgulla|Vada pav,Pav bhaji|Chai,Filter coffee|Lassi,Chaas|Kulfi,Falooda|Butter chicken,Paneer butter masala|Alphonso mango,Banana|Sholay,Don|Lagaan,Chak De! India|3 Idiots,Munna Bhai M.B.B.S.|Baahubali,RRR|Dangal,Sultan|Krrish,Ra.One|Hera Pheri,Golmaal|Dilwale Dulhania Le Jayenge,Kuch Kuch Hota Hai|Shaktimaan,Chhota Bheem|Ramayan,Mahabharat|Taarak Mehta,CID|Kabaddi,Kho kho|Gilli danda,Cricket|Carrom,Ludo|Pitthu,Langdi|Antakshari,Dumb charades|Teen Patti,Rummy|Diwali,Holi|Navratri,Ganesh Chaturthi|Raksha Bandhan,Bhai Dooj|Onam,Pongal|Taj Mahal,Red Fort|India Gate,Gateway of India|Goa,Kerala|Shimla,Manali|Mumbai,Delhi|Auto rickshaw,E-rickshaw|Local train,Metro|Sari,Lehenga|Kurta,Sherwani|Mehndi,Rangoli|Sitar,Veena|Tabla,Dholak|Bhangra,Garba|Peacock,Parrot|Tiger,Lion|Banyan tree,Peepal tree|Pressure cooker,Kadhai".split("|").map(p=>p.split(","));
+function chit(word,isImp){
+  const b=el("button","","fold"),sheet=el("span","","sheet",b),inks=[];let timer;
+  b.setAttribute("aria-label","Folded chit, tap to open");b.classList.add("deal");b.onanimationend=()=>b.classList.remove("deal");
+  [["top",0],["bot",130]].forEach(([h,y])=>{const half=el("span","","half "+h,sheet);[0,130].forEach(x=>{const q=el("span","",x?"q r":"q",half),ink=el("span","","ink",el("span","","face",q));ink.style.left=-x+"px";ink.style.top=-y+"px";inks.push(ink);el("span","","back",q)})});
+  b.onclick=()=>{clearTimeout(timer);const o=b.classList.toggle("open");b.setAttribute("aria-label",o?word+(isImp?", you are the imposter":"")+". Tap to fold":"Folded chit, tap to open");
+    if(o)inks.forEach(k=>{k.textContent="";el("span",word,"word",k);if(isImp)el("span","You are the imposter","imp",k)});
+    else timer=setTimeout(()=>inks.forEach(k=>k.textContent=""),950)};
+  el("p","Tap the chit to open or fold it");
+}
+const app=document.getElementById("app");
+function el(tag,text,cls,parent=app){const e=document.createElement(tag);e.textContent=text||"";if(cls)e.className=cls;parent.append(e);return e}
+function btn(text,fn){const b=el("button",text);b.onclick=fn;return b}
+function clear(t){app.textContent="";if(t)el("h2",t)}
+const rnd=n=>Math.floor(Math.random()*n);
+const get=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
+const pid=get("pid")||Math.random().toString(36).slice(2);set("pid",pid);
+let peer,players=[],phase="lobby",round=0,imp,words,msg="",hostId,card,cardKey;
+
+function ask(title,label,go){
+  clear(title);const i=el("input");i.placeholder="Your name";i.maxLength=20;i.value=get("name")||"";i.setAttribute("aria-label","Your name");
+  const w=el("p");
+  btn(label,()=>{const n=i.value.trim();if(!n){w.textContent="Enter your name first.";return}set("name",n);go(n,w)});
+}
+function home(){ask("Find the Imposter","Create game",(name,w)=>{
+  w.textContent="Connecting…";
+  hostId="imposter-"+Math.random().toString(36).slice(2,10);
+  players=[{pid,name}];
+  peer=new Peer(hostId);
+  peer.on("open",()=>send());
+  peer.on("error",()=>w.textContent="Couldn’t connect. Check your internet and reload.");
+  peer.on("connection",c=>c.on("data",d=>receive(c,d)));
+})}
+function receive(c,d){
+  if(d.t==="join"){
+    let p=players.find(p=>p.pid===d.pid);
+    if(!p){if(players.length>=15)return;p={pid:String(d.pid),name:String(d.name).slice(0,20),out:phase!=="lobby"};players.push(p)}
+    p.c=c;send();
+  }else{const p=players.find(p=>p.c===c);if(p&&d.t==="vote")vote(p,d.n)}
+}
+function vote(p,n){
+  if(phase!=="play"||p.out||!players[n]||players[n].out||players[n]===p)return;
+  p.vote=n;
+  if(players.every(p=>p.out||p.vote!=null))count();else send();
+}
+function count(){
+  const t=players.map((_,i)=>players.filter(p=>!p.out&&p.vote===i).length),max=Math.max(...t),top=t.flatMap((v,i)=>v===max?[i]:[]);
+  players.forEach(p=>p.vote=null);
+  if(!max||top.length>1)msg="It’s a tie. Talk and vote again.";
+  else{
+    const x=players[top[0]];x.out=true;msg=x.name+" got the most votes and is removed.";
+    if(top[0]===imp){phase="over";msg+=" They were the imposter. The group wins!"}
+    else if(players.filter(p=>!p.out).length<=2){phase="over";msg+=" The imposter, "+players[imp].name+", wins!"}
+    else msg+=" The imposter is still here.";
+  }
+  send();
+}
+function deal(){
+  const w=PAIRS[rnd(PAIRS.length)].slice();if(rnd(2))w.reverse();
+  words=w;imp=rnd(players.length);phase="play";round++;msg="";
+  players.forEach(p=>{p.out=false;p.vote=null});send();
+}
+function send(){
+  players.forEach((p,i)=>{
+    const v={phase,round,msg,me:i,list:players.map(q=>({name:q.name,out:q.out})),vote:p.vote,voted:players.filter(q=>!q.out&&q.vote!=null).length,word:words&&!p.out?words[i===imp?1:0]:null,imp:i===imp};
+    if(i===0)show(v);else if(p.c&&p.c.open)p.c.send(v);
+  });
+}
+let conn;
+function show(v){
+  const host=v.me===0,me=v.list[v.me],alive=v.list.filter(p=>!p.out).length;
+  clear(v.phase==="lobby"?"Waiting room":"Round "+v.round);
+  if(v.msg)el("p",v.msg);
+  if(v.phase==="lobby"){
+    if(host){
+      el("p","Friends scan this code to join");
+      const q=qrcode(0,"M");q.addData(location.href.split("#")[0]+"#h-"+hostId);q.make();
+      const m=el("img");m.src=q.createDataURL(6,24);m.alt="QR code to join";m.style.cssText="width:240px;max-width:100%";
+    }
+    v.list.forEach((p,i)=>el("p",(i+1)+". "+p.name));
+    if(host){const b=btn("Start game ("+v.list.length+" players)",deal);b.disabled=v.list.length<3}
+    return;
+  }
+  if(v.word){const k=v.round+v.word;if(k!==cardKey){cardKey=k;card=chit(v.word,v.imp)}else app.append(card)}
+  if(v.phase==="play"){
+    if(me.out)el("p","You are out. Watch until the next round.");
+    else{
+      el("p","Give your clues, then vote. "+v.voted+" of "+alive+" have voted.");
+      v.list.forEach((p,i)=>{if(!p.out&&i!==v.me)btn((v.vote===i?"✓ ":"")+"Vote "+p.name,()=>host?vote(players[0],i):conn.send({t:"vote",n:i}))});
+    }
+    if(host)btn("Count votes now",count);
+  }else if(host)btn("Next round",deal);
+  else el("p","Waiting for the next round.");
+}
+function join(id){ask("Join the game","Join game",(name,w)=>{
+  w.textContent="Connecting…";
+  const lost=()=>{clear("Connection lost");el("p","Keep the creator’s phone open on the game.");btn("Rejoin",()=>location.reload())};
+  peer=new Peer();
+  peer.on("error",lost);
+  peer.on("open",()=>{conn=peer.connect(id,{reliable:true});conn.on("open",()=>conn.send({t:"join",pid,name}));conn.on("data",show);conn.on("close",lost)});
+})}
+const m=location.hash.match(/^#h-(imposter-[a-z0-9]+)$/);
+m?join(m[1]):home();
+</script>
+</body>
+</html>
